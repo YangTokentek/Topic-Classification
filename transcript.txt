@@ -1,0 +1,81 @@
+$ python3 -m venv .venv
+$ . .venv/bin/activate
+(.venv) $ pip install -r requirements.txt
+Successfully installed fasttext-0.9.3 joblib-1.5.3 matplotlib-3.10.7 numpy-2.2.3 pybind11-3.0.2 scikit-learn-1.6.1 scipy-1.17.1 setuptools-82.0.1 threadpoolctl-3.6.0 torch-2.10.0
+
+(.venv) $ python src/train_fasttext.py data/train.tsv data/dev.tsv data/test.tsv --output-model models/token_embeddings_svd.npz --output-vectors models/token_embeddings_svd.vec --dim 100 --backend svd
+backend=svd
+
+(.venv) $ python src/make_sentence_embeddings.py data/train.tsv --model models/token_embeddings_svd.npz --output-file outputs/train_embeddings.npz
+(.venv) $ python src/make_sentence_embeddings.py data/dev.tsv --model models/token_embeddings_svd.npz --output-file outputs/dev_embeddings.npz
+(.venv) $ python src/make_sentence_embeddings.py data/test.tsv --model models/token_embeddings_svd.npz --output-file outputs/test_embeddings.npz
+
+(.venv) $ MPLCONFIGDIR=.mplconfig MPLBACKEND=Agg python src/train_ffnn.py --train-tsv data/train.tsv --train-embeddings outputs/train_embeddings.npz --dev-tsv data/dev.tsv --dev-embeddings outputs/dev_embeddings.npz --output-model models/ffnn.pt --epochs 20 --batch-size 32 --hidden-dims 256 128 --learning-rate 0.001 --dropout 0.2 --plot-file models/ffnn_accuracy.png
+epoch=1 train_loss=1.8607 train_accuracy=0.2511 dev_loss=1.8361 dev_accuracy=0.2626
+epoch=2 train_loss=1.7636 train_accuracy=0.3153 dev_loss=1.7262 dev_accuracy=0.3636
+epoch=3 train_loss=1.6083 train_accuracy=0.4508 dev_loss=1.5245 dev_accuracy=0.5657
+epoch=4 train_loss=1.3511 train_accuracy=0.5706 dev_loss=1.3107 dev_accuracy=0.5758
+epoch=5 train_loss=1.1475 train_accuracy=0.6177 dev_loss=1.1305 dev_accuracy=0.6768
+epoch=6 train_loss=0.9372 train_accuracy=0.6947 dev_loss=1.0456 dev_accuracy=0.6768
+epoch=7 train_loss=0.7865 train_accuracy=0.7603 dev_loss=0.9982 dev_accuracy=0.6970
+epoch=8 train_loss=0.7057 train_accuracy=0.7675 dev_loss=0.9670 dev_accuracy=0.6970
+epoch=9 train_loss=0.6374 train_accuracy=0.7903 dev_loss=0.9323 dev_accuracy=0.6970
+epoch=10 train_loss=0.5586 train_accuracy=0.8188 dev_loss=0.9856 dev_accuracy=0.6667
+epoch=11 train_loss=0.5026 train_accuracy=0.8331 dev_loss=0.9605 dev_accuracy=0.6768
+epoch=12 train_loss=0.4430 train_accuracy=0.8545 dev_loss=0.9976 dev_accuracy=0.6768
+epoch=13 train_loss=0.3967 train_accuracy=0.8688 dev_loss=0.9357 dev_accuracy=0.6869
+epoch=14 train_loss=0.3751 train_accuracy=0.8859 dev_loss=0.9275 dev_accuracy=0.6566
+epoch=15 train_loss=0.3237 train_accuracy=0.9044 dev_loss=0.9721 dev_accuracy=0.6566
+epoch=16 train_loss=0.3096 train_accuracy=0.9101 dev_loss=0.9861 dev_accuracy=0.6667
+epoch=17 train_loss=0.2650 train_accuracy=0.9244 dev_loss=1.0144 dev_accuracy=0.6768
+epoch=18 train_loss=0.2417 train_accuracy=0.9358 dev_loss=1.0272 dev_accuracy=0.6869
+epoch=19 train_loss=0.2191 train_accuracy=0.9344 dev_loss=1.0286 dev_accuracy=0.6667
+epoch=20 train_loss=0.2032 train_accuracy=0.9458 dev_loss=1.0707 dev_accuracy=0.6768
+plot_file=models/ffnn_accuracy.png
+
+(.venv) $ python src/evaluate_ffnn.py --model models/ffnn.pt --input-tsv data/test.tsv --input-embeddings outputs/test_embeddings.npz --output-json outputs/ffnn_test_metrics.json --output-predictions outputs/ffnn_test_predictions.tsv
+accuracy=0.6765
+macro_f1=0.6445
+confusion_matrix_labels=entertainment	geography	health	politics	science/technology	sports	travel
+entertainment	7	0	1	2	6	0	3
+geography	1	8	0	0	6	0	2
+health	0	0	9	2	8	0	3
+politics	0	0	0	21	3	2	4
+science/technology	2	0	0	1	40	8	0
+sports	0	0	0	0	2	21	2
+travel	3	2	0	0	0	3	32
+
+(.venv) $ python src/evaluate_ffnn.py --model models/ffnn.pt --input-tsv data/train.tsv --input-embeddings outputs/train_embeddings.npz
+accuracy=0.7917
+macro_f1=0.7487
+confusion_matrix_labels=entertainment	geography	health	politics	science/technology	sports	travel
+entertainment	36	0	0	6	8	4	11
+geography	7	23	0	3	19	1	5
+health	1	0	37	7	27	0	5
+politics	4	0	1	95	1	1	0
+science/technology	1	0	3	2	161	1	8
+sports	0	0	0	2	2	76	5
+travel	1	0	0	2	7	1	127
+
+(.venv) $ python src/make_sentence_embeddings.py data/train.tsv --model models/token_embeddings_svd.npz --output-file outputs/train_embeddings_sif.npz --pooling sif --sif-a 1e-3 --sif-remove-pc
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: divide by zero encountered in matmul
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: overflow encountered in matmul
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: invalid value encountered in matmul
+
+(.venv) $ python src/make_sentence_embeddings.py data/dev.tsv --model models/token_embeddings_svd.npz --output-file outputs/dev_embeddings_sif.npz --pooling sif --sif-a 1e-3 --sif-remove-pc
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: divide by zero encountered in matmul
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: overflow encountered in matmul
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: invalid value encountered in matmul
+
+(.venv) $ python src/make_sentence_embeddings.py data/test.tsv --model models/token_embeddings_svd.npz --output-file outputs/test_embeddings_sif.npz --pooling sif --sif-a 1e-3 --sif-remove-pc
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: divide by zero encountered in matmul
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: overflow encountered in matmul
+/Users/young/assignment3-topic-classification/src/make_sentence_embeddings.py:105: RuntimeWarning: invalid value encountered in matmul
+
+(.venv) $ python src/train_classifier.py --train-file outputs/train_embeddings_sif.npz --dev-file outputs/dev_embeddings_sif.npz --output-model models/logreg_sif.pkl
+train_accuracy=0.9872 train_macro_f1=0.9889
+dev_accuracy=0.6667 dev_macro_f1=0.6660
+
+(.venv) $ python src/evaluate.py --model models/logreg_sif.pkl --input-file outputs/test_embeddings_sif.npz --output-json outputs/test_metrics_sif.json --output-predictions outputs/test_predictions_sif.tsv
+accuracy=0.6471
+macro_f1=0.6389
